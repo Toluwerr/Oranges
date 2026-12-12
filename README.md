@@ -73,6 +73,6 @@ The output contains ES modules, TypeScript declarations and a standalone script.
 
 ## Release status
 
-The current development pre-release is `0.1.0-alpha.12`. Hosted versions are published after verification. Registry publication remains disabled. The package identifier is provisional. The API may change before a stable release. Current automated coverage spans Chromium, Firefox and WebKit; physical-device and assistive-technology validation is not complete.
+The current development pre-release is `0.1.0-alpha.13`. Hosted versions are published after verification. Registry publication remains disabled. The package identifier is provisional. The API may change before a stable release. Current automated coverage spans Chromium, Firefox and WebKit; physical-device and assistive-technology validation is not complete.
 
 Lucide icon assets are bundled with their upstream license.

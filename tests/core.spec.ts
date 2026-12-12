@@ -3140,3 +3140,41 @@ test("virtual collections bound mounted content and dispose rows after scrolling
   });
   expect(result).toEqual([{ start: 0, end: 7 }, { start: 4998, end: 5007 }, true, { start: 796, end: 816 }, 20, true]);
 });
+
+test("virtual collections support individual item heights and cached geometry", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const UI = (globalThis as unknown as { UI: typeof import("../src/index.js") }).UI;
+    const root = UI.createRoot(document.body, { isolate: true });
+    const items = Array.from({ length: 1000 }, (_, i) => i);
+    let calls = 0;
+    const list = UI.createVirtualList({
+      items, itemHeight: 20, gap: 0, overscan: 0,
+      getItemHeight: value => { calls++; return value % 2 ? 40 : 20; },
+      renderItem: (value, _, doc) => UI.createText({ text: String(value) }, doc)
+    }).setLayout({ height: 100 });
+    root.append(list);
+    list.scrollToIndex(500);
+    const viewport = list.element.querySelector<HTMLElement>('[role="region"]')!;
+    const cell = list.element.querySelector<HTMLElement>('[data-virtual-index="500"]')!;
+    const next = list.element.querySelector<HTMLElement>('[data-virtual-index="501"]')!;
+    const variable = [viewport.scrollTop, cell.style.height, next.style.height, list.getVisibleRange(), calls];
+    let rejected = false;
+    try { list.setProps({ getItemHeight: () => -1 }); } catch { rejected = true; }
+    const retained = list.getVisibleRange().start;
+    list.setProps({ getItemHeight: null });
+    list.scrollToIndex(500);
+    const fixed = [viewport.scrollTop, list.getVisibleRange()];
+    const grid = UI.createVirtualGrid({
+      items: [20, 40, 15, 30, 50, 10], columns: 2, itemHeight: 20, gap: 5, overscan: 0,
+      getItemHeight: height => height,
+      renderItem: (value, _, doc) => UI.createText({ text: String(value) }, doc)
+    }).setLayout({ height: 60 });
+    root.append(grid);
+    grid.scrollToIndex(2);
+    const gridCell = grid.element.querySelector<HTMLElement>('[data-virtual-index="2"]')!;
+    const gridState = [gridCell.style.height, gridCell.parentElement!.style.height, gridCell.parentElement!.style.top];
+    root.dispose();
+    return [variable, rejected, retained, fixed, gridState, list.disposed, grid.disposed];
+  });
+  expect(result).toEqual([[15000, "20px", "40px", { start: 500, end: 504 }, 1000], true, 500, [10000, { start: 500, end: 505 }], ["15px", "30px", "45px"], true, true]);
+});

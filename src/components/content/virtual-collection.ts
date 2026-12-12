@@ -4,13 +4,14 @@ import { getFocusedElement } from "../../interaction/index.js";
 import { createComponent } from "../contract.js";
 import type { ComponentHandle } from "../contract.js";
 import { createScrollArea } from "../structures/scroll-area.js";
-import { visibleRows } from "./virtual-range.js";
-import type { VirtualRange } from "./virtual-range.js";
+import { createVariableRows, visibleRows } from "./virtual-range.js";
+import type { VariableRows, VirtualRange } from "./virtual-range.js";
 
 export interface VirtualListProps<T> {
   label: string;
   items: readonly T[];
   itemHeight: number;
+  getItemHeight?: ((item: T, index: number) => number) | null;
   gap: number;
   overscan: number;
   renderItem: (item: T, index: number, document: Document) => ElementHandle;
@@ -37,14 +38,20 @@ function createVirtualCollection<T, P extends VirtualListProps<T>>(
     const columns = getColumns(props);
     if (!props.label.trim() || typeof props.renderItem !== "function" ||
       !Number.isFinite(props.itemHeight) || props.itemHeight <= 0 ||
+      (props.getItemHeight != null && typeof props.getItemHeight !== "function") ||
       !Number.isFinite(props.gap) || props.gap < 0 ||
       !Number.isSafeInteger(props.overscan) || props.overscan < 0 || props.overscan > 100 ||
       !Number.isSafeInteger(columns) || columns < 1 || columns > 100 ||
-      Math.ceil(props.items.length / columns) * (props.itemHeight + props.gap) > 16000000) {
+      (!props.getItemHeight && Math.max(0, Math.ceil(props.items.length / columns) * (props.itemHeight + props.gap) - props.gap) > 16000000)) {
       throw new RangeError("Invalid virtual collection dimensions");
     }
   }
+  function buildGeometry(props: Readonly<P>): VariableRows | null {
+    return props.getItemHeight ? createVariableRows(props.items, getColumns(props), props.gap, props.getItemHeight) : null;
+  }
+
   validate(initial);
+  let geometry = buildGeometry(initial);
   const root = createElement("div", { styles: { height: "320px", "min-height": "0", "min-width": "0", "box-sizing": "border-box" } }, ownerDocument);
   const doc = root.element.ownerDocument;
   const view = doc.defaultView;
@@ -70,18 +77,20 @@ function createVirtualCollection<T, P extends VirtualListProps<T>>(
     const columns = getColumns(props);
     const stride = props.itemHeight + props.gap;
     const count = Math.ceil(props.items.length / columns);
-    const total = Math.max(0, count * stride - props.gap);
+    const total = geometry?.total ?? Math.max(0, count * stride - props.gap);
     canvas.update({ attributes: { "aria-label": props.label }, styles: { height: total + "px" } });
     const viewportHeight = viewport.element.clientHeight || 320;
-    const visible = visibleRows(count, props.itemHeight, props.gap, viewportHeight, viewport.element.scrollTop, props.overscan);
+    const visible = geometry
+      ? geometry.visible(viewportHeight, viewport.element.scrollTop, props.overscan)
+      : visibleRows(count, props.itemHeight, props.gap, viewportHeight, viewport.element.scrollTop, props.overscan);
     if (rebuild) for (const index of [...rows.keys()]) removeRow(index);
     for (const index of [...rows.keys()]) if (index < visible.start || index >= visible.end) removeRow(index);
     for (let index = visible.start; index < visible.end; index++) {
       if (rows.has(index)) continue;
       const row = createElement("div", {
         attributes: { role: "presentation" },
-        styles: { display: "grid", position: "absolute", top: index * stride + "px", left: "0", right: "0",
-          height: props.itemHeight + "px", "grid-template-columns": "repeat(" + columns + ", minmax(0, 1fr))",
+        styles: { display: "grid", position: "absolute", top: (geometry?.top(index) ?? index * stride) + "px", left: "0", right: "0",
+          height: (geometry?.height(index) ?? props.itemHeight) + "px", "grid-template-columns": "repeat(" + columns + ", minmax(0, 1fr))",
           gap: props.gap + "px", "box-sizing": "border-box" }
       }, doc);
       try {
@@ -90,7 +99,8 @@ function createVirtualCollection<T, P extends VirtualListProps<T>>(
           if (itemIndex >= props.items.length) break;
           const cell = createElement("div", {
             attributes: { role: "listitem", "aria-posinset": itemIndex + 1, "aria-setsize": props.items.length, "data-virtual-index": itemIndex },
-            styles: { "min-width": "0", "min-height": "0", overflow: "hidden", "box-sizing": "border-box" }
+            styles: { "min-width": "0", "min-height": "0", overflow: "hidden", "box-sizing": "border-box",
+              height: geometry ? geometry.itemHeight(itemIndex) + "px" : null }
           }, doc);
           row.append(cell);
           cell.append(props.renderItem(props.items[itemIndex]!, itemIndex, doc));
@@ -109,10 +119,13 @@ function createVirtualCollection<T, P extends VirtualListProps<T>>(
 
   const component = createComponent<P, HTMLDivElement>(root, initial, (_, props, previous) => {
     validate(props);
+    const geometryChanged = previous !== undefined && (props.items !== previous.items ||
+      props.getItemHeight !== previous.getItemHeight || props.itemHeight !== previous.itemHeight ||
+      props.gap !== previous.gap || getColumns(props) !== getColumns(previous));
+    const nextGeometry = geometryChanged ? buildGeometry(props) : geometry;
     viewport.setProps({ label: props.label });
-    const rebuild = !previous || props.items !== previous.items || props.renderItem !== previous.renderItem ||
-      props.itemHeight !== previous.itemHeight || props.gap !== previous.gap || getColumns(props) !== getColumns(previous);
-    render(props, rebuild);
+    geometry = nextGeometry;
+    render(props, !previous || geometryChanged || props.renderItem !== previous.renderItem);
   });
   function schedule(): void {
     if (root.disposed || frame) return;
@@ -124,16 +137,22 @@ function createVirtualCollection<T, P extends VirtualListProps<T>>(
   viewport.on("scroll", schedule);
   const observer = new view.ResizeObserver(schedule);
   observer.observe(viewport.element);
-  root.addCleanup(() => { observer.disconnect(); if (frame) view.cancelAnimationFrame(frame); rows.clear(); });
+  root.addCleanup(() => { observer.disconnect(); if (frame) view.cancelAnimationFrame(frame); rows.clear(); geometry = null; });
   const result = component as VirtualCollectionHandle<T, P>;
   Object.defineProperties(result, {
     getVisibleRange: { value() { if (root.disposed) throw new Error("Collection disposed"); return { ...range }; } },
-    refresh: { value() { if (root.disposed) throw new Error("Collection disposed"); render(component.props, true); return result; } },
+    refresh: { value() {
+      if (root.disposed) throw new Error("Collection disposed");
+      geometry = buildGeometry(component.props);
+      render(component.props, true);
+      return result;
+    } },
     scrollToIndex: { value(index: number) {
       if (root.disposed) throw new Error("Collection disposed");
       const props = component.props;
       if (!Number.isSafeInteger(index) || index < 0 || index >= props.items.length) throw new RangeError("Invalid item index");
-      viewport.scrollTo({ top: Math.floor(index / getColumns(props)) * (props.itemHeight + props.gap) });
+      const row = Math.floor(index / getColumns(props));
+      viewport.scrollTo({ top: geometry?.top(row) ?? row * (props.itemHeight + props.gap) });
       render(props);
       return result;
     } }
@@ -143,7 +162,8 @@ function createVirtualCollection<T, P extends VirtualListProps<T>>(
 
 function defaults<T>(options: VirtualListOptions<T>): VirtualListProps<T> {
   return { label: options.label ?? "Items", items: options.items, itemHeight: options.itemHeight,
-    gap: options.gap ?? 0, overscan: options.overscan ?? 3, renderItem: options.renderItem };
+    gap: options.gap ?? 0, overscan: options.overscan ?? 3, renderItem: options.renderItem,
+    getItemHeight: options.getItemHeight ?? null };
 }
 
 export function createVirtualList<T>(options: VirtualListOptions<T>, ownerDocument?: Document): VirtualListHandle<T> {
