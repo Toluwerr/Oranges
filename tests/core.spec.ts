@@ -3334,3 +3334,61 @@ test("rich text applies a supported native formatting command", async ({ page })
     expect(result.html).toMatch(/<(b|strong)>Example<\/(b|strong)>/);
   }
 });
+
+test("media players share controls and manage native settings and cleanup", async ({ page }) => {
+  const result = await page.evaluate(() => {
+    const UI = (globalThis as unknown as { UI: typeof import("../src/index.js") }).UI;
+    const root = UI.createRoot(document.body, { isolate: true });
+    const audio = UI.createAudioPlayer({ label: "Recording", volume: 0.4, muted: true, loop: true });
+    const video = UI.createVideoPlayer({ label: "Clip", poster: "poster.jpg", tracks: [{ src: "captions.vtt", label: "English", language: "en", default: true }] });
+    root.append(audio).append(video);
+    const initial = [audio.media.tagName, video.media.tagName, audio.media.muted, audio.media.loop,
+      audio.getState().volume, audio.element.querySelector<HTMLInputElement>('[aria-label="Playback position"]')!.disabled,
+      video.media.getAttribute("poster"), video.media.querySelector("track")?.getAttribute("srclang")];
+    audio.setProps({ playbackRate: 1.5, muted: false, nativeControls: true });
+    const settings = [audio.media.playbackRate, audio.media.muted, audio.media.controls,
+      audio.element.querySelector<HTMLElement>("[data-ui-media-controls]")!.hidden, audio.media.hidden];
+    video.setProps({ tracks: [], poster: "" });
+    const changed = [video.media.querySelectorAll("track").length, video.media.hasAttribute("poster")];
+    let rejected = false;
+    try { audio.setProps({ volume: 2 }); } catch { rejected = true; }
+    root.dispose();
+    return [initial, settings, changed, rejected, audio.disposed, video.disposed, audio.media.paused, video.media.hasAttribute("src")];
+  });
+  expect(result).toEqual([["AUDIO", "VIDEO", true, true, 0.4, true, "poster.jpg", "en"], [1.5, false, true, true, false], [0, false], true, true, true, true, false]);
+});
+
+test("audio player seeks through a locally generated WAV recording", async ({ page }) => {
+  const supported = await page.evaluate(() => {
+    const UI = (globalThis as unknown as { UI: typeof import("../src/index.js") }).UI;
+    const root = UI.createRoot(document.body, { isolate: true });
+    const audio = UI.createAudioPlayer({ label: "Test audio", muted: true });
+    if (!audio.media.canPlayType("audio/wav")) { root.dispose(); audio.dispose(); return false; }
+    const bytes = new Uint8Array(44 + 16000);
+    const view = new DataView(bytes.buffer);
+    const write = (offset: number, value: string) => bytes.set([...value].map(char => char.charCodeAt(0)), offset);
+    write(0, "RIFF"); view.setUint32(4, bytes.length - 8, true); write(8, "WAVE"); write(12, "fmt ");
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, 8000, true); view.setUint32(28, 16000, true); view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true); write(36, "data"); view.setUint32(40, 16000, true);
+    const url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+    root.append(audio);
+    audio.setProps({ src: url });
+    Object.assign(globalThis, { mediaTest: { root, audio, url } });
+    return true;
+  });
+  test.skip(!supported, "Browser does not advertise WAV support");
+  const position = page.getByRole("slider", { name: "Playback position" });
+  await expect(position).toBeEnabled();
+  const result = await page.evaluate(() => {
+    const { root, audio, url } = (globalThis as any).mediaTest;
+    audio.seek(0.5);
+    const state = audio.getState();
+    root.dispose();
+    URL.revokeObjectURL(url);
+    return [state.duration, state.currentTime, audio.media.paused];
+  });
+  expect(result[0]).toBeCloseTo(1, 1);
+  expect(result[1]).toBeCloseTo(0.5, 1);
+  expect(result[2]).toBe(true);
+});

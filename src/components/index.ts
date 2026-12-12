@@ -176,3 +176,5 @@ export { createDataGrid } from "./content/data-grid.js";
 export type { GridColumn, GridCell, GridEdit, DataGridProps, DataGridHandle } from "./content/data-grid.js";
 export { createRichTextEditor } from "./controls/rich-text-editor.js";
 export type { RichTextEditorProps, RichTextEditorHandle, RichTextCommand } from "./controls/rich-text-editor.js";
+export { createAudioPlayer, createVideoPlayer } from "./content/media-player.js";
+export type { MediaPlayerProps, MediaPlayerHandle, MediaState, VideoTrack, AudioPlayerProps, AudioPlayerHandle, VideoPlayerProps, VideoPlayerHandle } from "./content/media-player.js";

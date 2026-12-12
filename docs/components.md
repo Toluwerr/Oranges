@@ -116,3 +116,5 @@ The initial inventory contains 39 components. Each group is implemented and revi
 [Data Grid](components/data-grid.md) adds editable scalar cells with keyboard navigation, for 87 component factories.
 
 [Rich Text Editor](components/rich-text-editor.md) adds lightweight formatted text editing, for 88 component factories.
+
+[Audio Player and Video Player](components/media-player.md) add native media playback with shared custom controls, for 90 component factories.
