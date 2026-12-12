@@ -170,3 +170,5 @@ export type { DataValue, DataRow, DataColumn, DataSort, DataTableProps, DataTabl
 export { createVirtualList, createVirtualGrid } from "./content/virtual-collection.js";
 export type { VirtualListProps, VirtualGridProps, VirtualListOptions, VirtualGridOptions, VirtualListHandle, VirtualGridHandle, VirtualCollectionHandle } from "./content/virtual-collection.js";
 export type { VirtualRange } from "./content/virtual-range.js";
+export { createResizable } from "./structures/resizable.js";
+export type { ResizableProps, ResizableHandle, ResizeDimensions, ResizeAxes } from "./structures/resizable.js";

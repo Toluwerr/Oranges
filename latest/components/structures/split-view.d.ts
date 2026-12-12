@@ -6,6 +6,8 @@ export interface SplitViewProps {
     minimum: number;
     maximum: number;
     label: string;
+    disabled?: boolean;
+    step?: number;
     onChange: ((position: number) => void) | null;
 }
 export interface SplitViewHandle extends ComponentHandle<SplitViewProps, HTMLDivElement> {
