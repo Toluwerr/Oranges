@@ -52,7 +52,7 @@ async function assets(directory: string, prefix: string, files: Map<string, Buff
 test.beforeAll(async () => {
   const files = new Map<string, Buffer>();
   await assets("dist", "/dist", files);
-  for (const name of ["basic", "workspace", "components"]) files.set("/examples/" + name + ".html", await readFile("examples/" + name + ".html"));
+  for (const name of ["basic", "workspace", "components", "showcase"]) files.set("/examples/" + name + ".html", await readFile("examples/" + name + ".html"));
   server = createServer((request, response) => {
     if (request.url === "/classic" || request.url === "/module" || request.url === "/host") {
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
@@ -191,4 +191,22 @@ test("reports unavailable hosted library instead of leaving a blank example", as
   await page.route("https://toluwerr.github.io/Oranges/latest/oranges.js", route => route.abort());
   await page.goto(origin + "/examples/basic.html");
   await expect(page.getByRole("alert")).toContainText("Oranges could not be loaded");
+});
+
+test("showcase mounts every exported component and filters its examples", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("https://toluwerr.github.io/Oranges/latest/oranges.js", route => route.fulfill({ path: "dist/browser.js", contentType: "text/javascript" }));
+  await page.goto(origin + "/examples/showcase.html");
+  await expect(page.locator("html")).toHaveAttribute("data-showcase-ready", "true");
+  await expect(page.locator("[data-demo-error]")).toHaveCount(0);
+  const actual = (await page.locator("html").getAttribute("data-showcase-factories"))!.split(",");
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile("src/components/index.ts", "utf8");
+  const expected = [...source.matchAll(/export \{ ([^}]+) \}/g)].flatMap(match => match[1]!.split(", ")).filter(name => name.startsWith("create") && name !== "createComponent").sort();
+  expect(actual).toEqual(expected);
+  await page.getByRole("textbox", { name: "Find components" }).fill("DataGrid");
+  await expect(page.getByRole("heading", { name: "DataGrid", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "RichTextEditor", exact: true })).toBeHidden();
+  expect(errors).toEqual([]);
 });

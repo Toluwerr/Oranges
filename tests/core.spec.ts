@@ -3276,7 +3276,7 @@ test("data grid navigates, validates and edits cells without mutating source row
 test("rich text sanitizes imported markup, publishes edits and supports read-only state", async ({ page }) => {
   await page.evaluate(() => {
     const UI = (globalThis as unknown as { UI: typeof import("../src/index.js") }).UI;
-    const root = UI.createRoot(document.body, { isolate: true });
+    const root = UI.createRoot(document.body, { isolate: false });
     const changes: string[] = [];
     const editor = UI.createRichTextEditor({
       label: "Notes", html: '<p onclick="bad()"><strong>Safe</strong><img src="invalid" onerror="bad()"><script>bad()</script><a href="javascript:bad()"> text</a></p>',

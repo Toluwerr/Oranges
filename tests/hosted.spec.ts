@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 const pageUrl = process.env.ORANGES_PAGE_URL;
 if (!pageUrl) throw new Error("ORANGES_PAGE_URL is required");
 const base = new URL(pageUrl.endsWith("/") ? pageUrl : pageUrl + "/");
-const names = ["basic", "workspace", "components"] as const;
+const names = ["basic", "workspace", "components", "showcase"] as const;
 let directory: string;
 let server: Server;
 let origin: string;
@@ -79,6 +79,11 @@ async function exercise(page: Page, name: typeof names[number]) {
     await page.getByRole("textbox", { name: "Workspace name" }).fill("Downloaded workspace");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Settings saved")).toBeVisible();
+  } else if (name === "showcase") {
+    await expect(page.locator("html")).toHaveAttribute("data-showcase-ready", "true");
+    await expect(page.locator("[data-demo-error]")).toHaveCount(0);
+    await page.getByRole("textbox", { name: "Find components" }).fill("DataGrid");
+    await expect(page.getByRole("heading", { name: "DataGrid", exact: true })).toBeVisible();
   } else {
     await page.getByRole("slider", { name: "Completion level" }).press("End");
     await expect(page.getByText("100%", { exact: true })).toBeVisible();

@@ -110,17 +110,17 @@ function createPlayer<P extends MediaPlayerProps, E extends HTMLMediaElement>(
     else element.pause();
   } }, doc);
   const mute = createIconButton({ label: "Mute", icon: "volume-2", onClick: () => {
-    component.setProps({ muted: !element.muted });
+    component.setProps({ muted: !element.muted } as Partial<P>);
   } }, doc);
   const volume = createSlider({ label: "Volume", min: 0, max: 100, value: Math.round(initial.volume * 100), onInput: value => {
-    component.setProps({ volume: value / 100, muted: value === 0 ? element.muted : false });
+    component.setProps({ volume: value / 100, muted: value === 0 ? element.muted : false } as Partial<P>);
   } }, doc).setLayout({ width: 80 });
   const seek = createSlider({ label: "Playback position", min: 0, max: 1000, value: 0, disabled: true, onInput: value => {
     if (Number.isFinite(element.duration) && element.duration > 0) seekMedia(value * element.duration / 1000);
   } }, doc);
   const speed = createButton({ label: initial.playbackRate + "×", variant: "ghost", size: "small", onClick: () => {
     const index = rates.findIndex(rate => rate === element.playbackRate);
-    component.setProps({ playbackRate: rates[(index + 1) % rates.length]! });
+    component.setProps({ playbackRate: rates[(index + 1) % rates.length]! } as Partial<P>);
   } }, doc);
   speed.update({ attributes: { title: "Playback speed" } });
   row.append(play).append(mute).append(volume).append(time).append(speed);
