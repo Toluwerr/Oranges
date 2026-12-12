@@ -118,3 +118,5 @@ The initial inventory contains 39 components. Each group is implemented and revi
 [Rich Text Editor](components/rich-text-editor.md) adds lightweight formatted text editing, for 88 component factories.
 
 [Audio Player and Video Player](components/media-player.md) add native media playback with shared custom controls, for 90 component factories.
+
+[Image Viewer and Gallery](components/image-collection.md) adds image browsing and selectable thumbnail collections, for 92 component factories.

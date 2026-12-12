@@ -50,3 +50,5 @@ export { createRichTextEditor } from "./components/index.js";
 export type { RichTextEditorProps, RichTextEditorHandle, RichTextCommand } from "./components/index.js";
 export { createAudioPlayer, createVideoPlayer } from "./components/index.js";
 export type { MediaPlayerProps, MediaPlayerHandle, MediaState, VideoTrack, AudioPlayerProps, AudioPlayerHandle, VideoPlayerProps, VideoPlayerHandle } from "./components/index.js";
+export { createImageViewer, createGallery } from "./components/index.js";
+export type { GalleryImage, ImageViewerProps, ImageViewerHandle, GalleryProps, GalleryHandle } from "./components/index.js";

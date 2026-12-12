@@ -3422,3 +3422,35 @@ test("meter has an even inset and slider retains its rectangular thumb geometry"
   await expect(page.getByRole("slider", { name: "Thicker slider" })).toHaveValue("61");
   await page.evaluate(() => (globalThis as any).alignmentTest.root.dispose());
 });
+
+test("gallery and image viewer synchronize selection and preserve thumbnail identity", async ({ page }) => {
+  await page.evaluate(() => {
+    const UI = (globalThis as unknown as { UI: typeof import("../src/index.js") }).UI;
+    const root = UI.createRoot(document.body, { isolate: true });
+    const src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="orange"/></svg>');
+    const items = [{ id: "a", src, alt: "First picture", caption: "First" }, { id: "b", src, alt: "Second picture", caption: "Second" }];
+    const changes: string[] = [];
+    const viewer = UI.createImageViewer({ items, height: 120, onSelect: id => { changes.push(id); gallery.setProps({ selected: id }); } });
+    const gallery = UI.createGallery({ items, selected: "a", onSelect: id => viewer.select(id) });
+    root.append(gallery).append(viewer);
+    Object.assign(globalThis, { galleryTest: { root, viewer, gallery, items, changes, first: gallery.element.querySelector("button") } });
+  });
+  await page.getByRole("button", { name: "Second picture" }).click();
+  await expect(page.getByRole("img", { name: "Second picture" })).toBeVisible();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect(page.getByRole("button", { name: "Reset zoom, 150 percent" })).toBeEnabled();
+  await page.getByRole("button", { name: "Previous image" }).click();
+  await expect(page.getByRole("img", { name: "First picture" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reset zoom, 100 percent" })).toBeDisabled();
+  const result = await page.evaluate(() => {
+    const { root, viewer, gallery, items, changes, first } = (globalThis as any).galleryTest;
+    gallery.setItems([...items].reverse());
+    const retained = gallery.element.querySelectorAll("button")[1] === first;
+    viewer.setItems([items[1]]);
+    gallery.setItems([]);
+    const state = [retained, viewer.props.selected, gallery.props.selected, [...changes]];
+    root.dispose();
+    return [...state, viewer.disposed, gallery.disposed];
+  });
+  expect(result).toEqual([true, "b", null, ["a"], true, true]);
+});
