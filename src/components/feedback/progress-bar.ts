@@ -24,6 +24,7 @@ progress[data-ui-progress] {
   width: 100%;
   min-width: 0;
   height: 6px;
+  padding: 0;
   border: 0;
   border-radius: ${radius.full};
   background: ${color.border};
@@ -36,15 +37,34 @@ progress[data-ui-progress][data-size="small"] {
 progress[data-ui-progress][data-size="large"] {
   height: 8px;
 }
+progress[data-ui-progress]::-webkit-progress-inner-element {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
 progress[data-ui-progress]::-webkit-progress-bar {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
   background: transparent;
   border-radius: inherit;
 }
 progress[data-ui-progress]::-webkit-progress-value {
+  height: 100%;
+  margin: 0;
+  border: 0;
   border-radius: inherit;
   background: ${color.accent};
 }
 progress[data-ui-progress]::-moz-progress-bar {
+  margin: 0;
+  border: 0;
   border-radius: inherit;
   background: ${color.accent};
 }

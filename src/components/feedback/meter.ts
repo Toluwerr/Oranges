@@ -15,15 +15,63 @@ export interface MeterProps {
 export type MeterHandle = ComponentHandle<MeterProps, HTMLMeterElement>;
 const { color, radius } = defaultTokens;
 const style = `
-meter[data-ui-meter] { appearance: none; display: block; width: 100%; height: 10px; background: ${color.surfaceInset}; border: 0; border-radius: ${radius.sm}; }
-meter[data-ui-meter]::-webkit-meter-bar { background: ${color.surfaceInset}; border: 0; border-radius: ${radius.sm}; }
-meter[data-ui-meter]::-webkit-meter-optimum-value { background: ${color.accent}; border-radius: ${radius.sm}; }
-meter[data-ui-meter]::-webkit-meter-suboptimum-value { background: ${color.textSecondary}; border-radius: ${radius.sm}; }
-meter[data-ui-meter]::-webkit-meter-even-less-good-value { background: ${color.danger}; border-radius: ${radius.sm}; }
-meter[data-ui-meter]:-moz-meter-optimum::-moz-meter-bar { background: ${color.accent}; border-radius: ${radius.sm}; }
-meter[data-ui-meter]:-moz-meter-sub-optimum::-moz-meter-bar { background: ${color.textSecondary}; border-radius: ${radius.sm}; }
-meter[data-ui-meter]:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: ${color.danger}; border-radius: ${radius.sm}; }
-@media (forced-colors: active) { meter[data-ui-meter] { appearance: auto; } }
+meter[data-ui-meter] {
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 10px;
+  padding: 2px;
+  border: 0;
+  border-radius: ${radius.full};
+  background: ${color.surfaceInset};
+  overflow: hidden;
+}
+meter[data-ui-meter]::-webkit-meter-inner-element {
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+meter[data-ui-meter]::-webkit-meter-bar {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: ${radius.full};
+  overflow: hidden;
+}
+meter[data-ui-meter]::-webkit-meter-optimum-value {
+  height: 100%; margin: 0; border: 0;
+  background: ${color.accent}; border-radius: ${radius.full};
+}
+meter[data-ui-meter]::-webkit-meter-suboptimum-value {
+  height: 100%; margin: 0; border: 0;
+  background: ${color.textSecondary}; border-radius: ${radius.full};
+}
+meter[data-ui-meter]::-webkit-meter-even-less-good-value {
+  height: 100%; margin: 0; border: 0;
+  background: ${color.danger}; border-radius: ${radius.full};
+}
+meter[data-ui-meter]::-moz-meter-bar {
+  margin: 0; border: 0; border-radius: ${radius.full};
+}
+meter[data-ui-meter]:-moz-meter-optimum::-moz-meter-bar { background: ${color.accent}; }
+meter[data-ui-meter]:-moz-meter-sub-optimum::-moz-meter-bar { background: ${color.textSecondary}; }
+meter[data-ui-meter]:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: ${color.danger}; }
+@media (forced-colors: active) {
+  meter[data-ui-meter] {
+    appearance: auto; padding: 0; background: none; border-radius: 0; overflow: visible;
+  }
+}
 `;
 export function createMeter(options: Pick<MeterProps, "label"> & Partial<MeterProps>, ownerDocument?: Document): MeterHandle {
   const meter = createElement("meter", { attributes: { "data-ui-meter": true } }, ownerDocument);

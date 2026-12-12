@@ -3392,3 +3392,33 @@ test("audio player seeks through a locally generated WAV recording", async ({ pa
   expect(result[1]).toBeCloseTo(0.5, 1);
   expect(result[2]).toBe(true);
 });
+
+test("meter has an even inset and slider retains its rectangular thumb geometry", async ({ page }, testInfo) => {
+  await page.evaluate(() => {
+    const UI = (globalThis as unknown as { UI: typeof import("../src/index.js") }).UI;
+    const root = UI.createRoot(document.body, { isolate: true });
+    const stack = UI.createStack({ gap: 12, width: 240 });
+    const meter = UI.createMeter({ label: "Inset meter", value: 42 });
+    const progress = UI.createProgressBar({ label: "Aligned progress", value: 60 });
+    const slider = UI.createSlider({ label: "Thicker slider", value: 60 });
+    root.append(stack);
+    stack.append(meter).append(progress).append(slider);
+    Object.assign(globalThis, { alignmentTest: { root, meter, progress, slider } });
+  });
+  const result = await page.evaluate(() => {
+    const { meter, progress, slider } = (globalThis as any).alignmentTest;
+    const style = getComputedStyle(meter.element);
+    const bounds = meter.element.getBoundingClientRect();
+    return [
+      bounds.height, style.paddingTop, style.paddingBottom, style.paddingLeft, style.paddingRight,
+      getComputedStyle(progress.element).height,
+      getComputedStyle(slider.element).height,
+      slider.element.valueAsNumber
+    ];
+  });
+  expect(result).toEqual([10, "2px", "2px", "2px", "2px", "6px", "36px", 60]);
+  await page.screenshot({ path: testInfo.outputPath("bar-alignment.png") });
+  await page.getByRole("slider", { name: "Thicker slider" }).press("ArrowRight");
+  await expect(page.getByRole("slider", { name: "Thicker slider" })).toHaveValue("61");
+  await page.evaluate(() => (globalThis as any).alignmentTest.root.dispose());
+});

@@ -19,8 +19,10 @@ export type SliderHandle = ComponentHandle<SliderProps, HTMLInputElement>;
 
 const { color, state, size, radius } = defaultTokens;
 
+const trackHeight = 6;
+const thumbHeight = 20;
 const track = `
-  height: 4px;
+  height: ${trackHeight}px;
   border-radius: ${radius.full};
   background: linear-gradient(var(--ui-slider-direction), var(--ui-slider-accent) var(--ui-slider-position), var(--ui-slider-track) var(--ui-slider-position));
 `;
@@ -28,7 +30,7 @@ const track = `
 const thumb = `
   box-sizing: border-box;
   width: 10px;
-  height: 20px;
+  height: ${thumbHeight}px;
   border: 0;
   border-radius: 3px;
   background: var(--ui-slider-thumb);
@@ -64,7 +66,7 @@ input[data-ui-slider]::-moz-range-track {
 }
 input[data-ui-slider]::-webkit-slider-thumb {
   appearance: none;
-  margin-top: -8px;
+  margin-top: ${(trackHeight - thumbHeight) / 2}px;
   ${thumb}
 }
 input[data-ui-slider]::-moz-range-thumb {

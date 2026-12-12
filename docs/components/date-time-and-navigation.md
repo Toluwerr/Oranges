@@ -5,7 +5,7 @@ Each factory supports the managed lifecycle and an optional owner document. Prog
 | Factory | Contract |
 | --- | --- |
 | createDateTimeField | Native date, time, datetime-local, month or week input. Set kind at construction; supports FieldProps, min, max and step. Values are normalized native strings, not Date objects; native constraints report out-of-range input. |
-| createMeter | Native meter for a measured quantity, with label, value, min, max, low, high and optimum. Unlike a progress bar it represents a bounded measurement, not task completion. |
+| createMeter | Native meter for a measured quantity, with label, value, min, max, low, high and optimum. Unlike a progress bar it represents a bounded measurement, not task completion. Its 10-pixel rail has a uniform 2-pixel inset around the fill. |
 | createKeyboardShortcut | Displays a key combination, with keys and optional accessible label. Does not register a shortcut. |
 | createToggleGroup | Fixed items with IDs and labels, selected IDs, disabled and onChange(selected, id). Independent pressed buttons allow multiple selections. |
 | createTagInput | Editable list of unique trimmed strings; Enter or Add commits the draft, a remove button deletes a tag, and Backspace in the empty field removes the last tag. Supports maxTags, disabled, placeholder and onChange(tags). |
