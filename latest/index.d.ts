@@ -45,3 +45,7 @@ export { createResizable } from "./components/index.js";
 export type { ResizableProps, ResizableHandle, ResizeDimensions, ResizeAxes } from "./components/index.js";
 export { createDataGrid } from "./components/index.js";
 export type { GridColumn, GridCell, GridEdit, DataGridProps, DataGridHandle } from "./components/index.js";
+export { createRichTextEditor } from "./components/index.js";
+export type { RichTextEditorProps, RichTextEditorHandle, RichTextCommand } from "./components/index.js";
+export { createAudioPlayer, createVideoPlayer } from "./components/index.js";
+export type { MediaPlayerProps, MediaPlayerHandle, MediaState, VideoTrack, AudioPlayerProps, AudioPlayerHandle, VideoPlayerProps, VideoPlayerHandle } from "./components/index.js";
