@@ -44,3 +44,5 @@ export type { VirtualListProps, VirtualGridProps, VirtualListOptions, VirtualGri
 export type { VirtualRange } from "./components/index.js";
 export { createResizable } from "./components/index.js";
 export type { ResizableProps, ResizableHandle, ResizeDimensions, ResizeAxes } from "./components/index.js";
+export { createDataGrid } from "./components/index.js";
+export type { GridColumn, GridCell, GridEdit, DataGridProps, DataGridHandle } from "./components/index.js";

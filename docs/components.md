@@ -112,3 +112,5 @@ The initial inventory contains 39 components. Each group is implemented and revi
 [Data collections](components/data-collections.md) adds Data Table, Virtual List and Virtual Grid, for 85 component factories.
 
 [Resizable](components/resizable.md) adds independently resizable containers, for 86 component factories.
+
+[Data Grid](components/data-grid.md) adds editable scalar cells with keyboard navigation, for 87 component factories.

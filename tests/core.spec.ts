@@ -3231,3 +3231,44 @@ test("split view supports a keyboard step and user resizing lock", async ({ page
   await divider.press("ArrowRight");
   await expect(divider).toHaveAttribute("aria-valuenow", "52");
 });
+
+test("data grid navigates, validates and edits cells without mutating source rows", async ({ page }) => {
+  await page.evaluate(() => {
+    const UI = (globalThis as unknown as { UI: typeof import("../src/index.js") }).UI;
+    const root = UI.createRoot(document.body, { isolate: true });
+    const original = [{ id: "a", values: { name: "Notebook", qty: 3 } }, { id: "b", values: { name: "Pen", qty: 2 } }];
+    const edits: import("../src/index.js").GridEdit[] = [];
+    const grid = UI.createDataGrid([{ key: "name", label: "Name", editable: true }, { key: "qty", label: "Quantity", editable: true, type: "number" }],
+      { rows: original, onEdit: edit => edits.push(edit) });
+    root.append(grid);
+    (globalThis as any).dataGridTest = { root, grid, original, edits };
+  });
+  const name = page.getByRole("gridcell", { name: "Notebook", exact: true });
+  await name.focus();
+  await name.press("ArrowRight");
+  const qty = page.getByRole("gridcell", { name: "3", exact: true });
+  await expect(qty).toBeFocused();
+  await qty.press("F2");
+  const input = page.getByRole("textbox", { name: "Edit Quantity" });
+  await input.fill("invalid");
+  await input.press("Enter");
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await input.fill("12");
+  await input.press("Enter");
+  const updated = page.getByRole("gridcell", { name: "12", exact: true });
+  await expect(updated).toBeFocused();
+  await updated.press("ArrowDown");
+  const second = page.getByRole("gridcell", { name: "2", exact: true });
+  await second.press("Enter");
+  await input.fill("99");
+  await input.press("Escape");
+  await expect(second).toBeFocused();
+  const result = await page.evaluate(() => {
+    const { root, grid, original, edits } = (globalThis as any).dataGridTest;
+    grid.setCell({ rowId: "b", columnKey: "qty" }, 7);
+    const state = [grid.props.rows.map((r: any) => r.values.qty), original.map((r: any) => r.values.qty), edits, grid.props.selected];
+    root.dispose();
+    return [...state, grid.disposed];
+  });
+  expect(result).toEqual([[12, 7], [3, 2], [{ rowId: "a", columnKey: "qty", previous: 3, value: 12 }], { rowId: "b", columnKey: "qty" }, true]);
+});

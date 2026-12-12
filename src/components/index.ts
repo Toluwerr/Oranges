@@ -172,3 +172,5 @@ export type { VirtualListProps, VirtualGridProps, VirtualListOptions, VirtualGri
 export type { VirtualRange } from "./content/virtual-range.js";
 export { createResizable } from "./structures/resizable.js";
 export type { ResizableProps, ResizableHandle, ResizeDimensions, ResizeAxes } from "./structures/resizable.js";
+export { createDataGrid } from "./content/data-grid.js";
+export type { GridColumn, GridCell, GridEdit, DataGridProps, DataGridHandle } from "./content/data-grid.js";

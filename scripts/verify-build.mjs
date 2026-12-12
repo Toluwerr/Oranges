@@ -39,7 +39,7 @@ for (const key of ["createBox", "createContainer", "createSpacer"]) {
 }
 
 const factories = Object.keys(components).filter(key => key.startsWith("create") && key !== "createComponent");
-assert.equal(factories.length, 86);
+assert.equal(factories.length, 87);
 for (const key of Object.keys(components)) {
   assert.equal(root[key], components[key], `Root component export: ${key}`);
   assert.equal(typeof browser.UI[key], typeof components[key], `Browser component export: ${key}`);
