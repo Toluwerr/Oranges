@@ -272,6 +272,15 @@
       demo(g5, "Stopwatch and Countdown", b => b.append(f("Stopwatch")).append(f("Countdown", { duration: 30000 })));
       const g6 = category("Editing and media");
       demo(g6, "RichTextEditor", b => b.append(f("RichTextEditor", { label: "Example rich text", html: "<p><strong>Write</strong> something here.</p>", placeholder: "Notes" })));
+      demo(g6, "Gallery and ImageViewer", b => {
+        const images = [
+          { id: "a", src: picture, alt: "Orange illustration", caption: "Orange" },
+          { id: "b", src: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240"><rect width="480" height="240" fill="#EAE1D3"/><path d="M70 190 L220 40 L410 190 Z" fill="#A84F20"/></svg>'), alt: "Mountain illustration", caption: "Mountain" }
+        ];
+        const viewer = f("ImageViewer", { items: images, height: 160, onSelect: id => gallery.setProps({ selected: id }) });
+        const gallery = f("Gallery", { items: images, selected: "a", thumbnailHeight: 70, minColumnWidth: 90, onSelect: id => viewer.select(id) });
+        b.append(gallery).append(viewer);
+      });
       demo(g6, "AudioPlayer and VideoPlayer", b => {
         const audio = f("AudioPlayer", { label: "Sample audio", volume: 0.25 });
         const video = f("VideoPlayer", { label: "Local video", poster: picture });
