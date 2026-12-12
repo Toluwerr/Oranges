@@ -80,7 +80,6 @@ try {
 <li><a href="examples/basic.html">Basic</a> (<a href="offline/basic.html" download>offline</a>)</li>
 <li><a href="examples/workspace.html">Workspace</a> (<a href="offline/workspace.html" download>offline</a>)</li>
 <li><a href="examples/components.html">Components</a> (<a href="offline/components.html" download>offline</a>)</li>
-<li><a href="examples/showcase.html">Showcase</a> (<a href="offline/showcase.html" download>offline</a>)</li>
 </ul>
 <p><a href="https://github.com/Toluwerr/Oranges">Source and documentation</a></p>
 </body>

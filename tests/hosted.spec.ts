@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 const pageUrl = process.env.ORANGES_PAGE_URL;
 if (!pageUrl) throw new Error("ORANGES_PAGE_URL is required");
 const base = new URL(pageUrl.endsWith("/") ? pageUrl : pageUrl + "/");
-const names = ["basic", "workspace", "components", "showcase"] as const;
+const names = ["basic", "workspace", "components"] as const;
 let directory: string;
 let server: Server;
 let origin: string;
@@ -79,20 +79,12 @@ async function exercise(page: Page, name: typeof names[number]) {
     await page.getByRole("textbox", { name: "Workspace name" }).fill("Downloaded workspace");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Settings saved")).toBeVisible();
-  } else if (name === "showcase") {
-    await expect(page.locator("html")).toHaveAttribute("data-showcase-ready", "true");
-    await expect(page.locator("[data-demo-error]")).toHaveCount(0);
-    await page.getByRole("textbox", { name: "Find components" }).fill("DataGrid");
-    await expect(page.getByRole("heading", { name: "DataGrid", exact: true })).toBeVisible();
   } else {
-    await page.getByRole("slider", { name: "Completion level" }).press("End");
-    await expect(page.getByText("100%", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Open popover" }).click();
-    await expect(page.getByRole("dialog", { name: "Popover example" })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Open dialog" }).click();
-    await expect(page.getByRole("dialog", { name: "Confirm action" })).toBeVisible();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-showcase-ready", "true");
+    expect(await page.locator("[data-demo-error]").evaluateAll(nodes => nodes.map(node => node.getAttribute("data-demo-error")))).toEqual([]);
+    await page.getByRole("searchbox", { name: "Find components" }).fill("DataGrid");
+    await expect(page.getByRole("heading", { name: "DataGrid", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "RichTextEditor", exact: true })).toBeHidden();
   }
 }
 

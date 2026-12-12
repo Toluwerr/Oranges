@@ -52,7 +52,7 @@ async function assets(directory: string, prefix: string, files: Map<string, Buff
 test.beforeAll(async () => {
   const files = new Map<string, Buffer>();
   await assets("dist", "/dist", files);
-  for (const name of ["basic", "workspace", "components", "showcase"]) files.set("/examples/" + name + ".html", await readFile("examples/" + name + ".html"));
+  for (const name of ["basic", "workspace", "components"]) files.set("/examples/" + name + ".html", await readFile("examples/" + name + ".html"));
   server = createServer((request, response) => {
     if (request.url === "/classic" || request.url === "/module" || request.url === "/host") {
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
@@ -169,43 +169,31 @@ test("loads the workspace example and exercises its settings and project dialog"
   expect(errors).toEqual([]);
 });
 
-test("loads the showcase example and exercises the controls and overlays", async ({ page }, testInfo) => {
-  const errors: string[] = [];
-  page.on("pageerror", error => errors.push(error.message));
-  await page.route("https://toluwerr.github.io/Oranges/latest/oranges.js", route => route.fulfill({ path: "dist/browser.js", contentType: "text/javascript" }));
-  await page.goto(origin + "/examples/components.html");
-  await expect(page.getByRole("button", { name: "Open popover" })).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("components.png"), fullPage: true });
-  await page.getByRole("slider", { name: "Completion level" }).press("End");
-  await expect(page.getByText("100%", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Open popover" }).click();
-  await expect(page.getByRole("dialog", { name: "Popover example" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Open dialog" }).click();
-  await expect(page.getByRole("dialog", { name: "Confirm action" })).toBeVisible();
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  expect(errors).toEqual([]);
-});
-
 test("reports unavailable hosted library instead of leaving a blank example", async ({ page }) => {
   await page.route("https://toluwerr.github.io/Oranges/latest/oranges.js", route => route.abort());
   await page.goto(origin + "/examples/basic.html");
   await expect(page.getByRole("alert")).toContainText("Oranges could not be loaded");
 });
 
-test("showcase mounts every exported component and filters its examples", async ({ page }) => {
+test("components example mounts every exported component and filters its examples", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.route("https://toluwerr.github.io/Oranges/latest/oranges.js", route => route.fulfill({ path: "dist/browser.js", contentType: "text/javascript" }));
-  await page.goto(origin + "/examples/showcase.html");
+  await page.goto(origin + "/examples/components.html");
   await expect(page.locator("html")).toHaveAttribute("data-showcase-ready", "true");
-  await expect(page.locator("[data-demo-error]")).toHaveCount(0);
+  expect(await page.locator("[data-demo-error]").evaluateAll(nodes => nodes.map(node => node.getAttribute("data-demo-error")))).toEqual([]);
   const actual = (await page.locator("html").getAttribute("data-showcase-factories"))!.split(",");
   const { readFile } = await import("node:fs/promises");
   const source = await readFile("src/components/index.ts", "utf8");
   const expected = [...source.matchAll(/export \{ ([^}]+) \}/g)].flatMap(match => match[1]!.split(", ")).filter(name => name.startsWith("create") && name !== "createComponent").sort();
   expect(actual).toEqual(expected);
-  await page.getByRole("textbox", { name: "Find components" }).fill("DataGrid");
+  await page.getByRole("button", { name: "Show popover", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Showcase popover" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Show dialog", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Showcase dialog" })).toBeVisible();
+  await page.getByRole("dialog", { name: "Showcase dialog" }).getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Find components" }).fill("DataGrid");
   await expect(page.getByRole("heading", { name: "DataGrid", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "RichTextEditor", exact: true })).toBeHidden();
   expect(errors).toEqual([]);
