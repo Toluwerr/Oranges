@@ -3272,3 +3272,65 @@ test("data grid navigates, validates and edits cells without mutating source row
   });
   expect(result).toEqual([[12, 7], [3, 2], [{ rowId: "a", columnKey: "qty", previous: 3, value: 12 }], { rowId: "b", columnKey: "qty" }, true]);
 });
+
+test("rich text sanitizes imported markup, publishes edits and supports read-only state", async ({ page }) => {
+  await page.evaluate(() => {
+    const UI = (globalThis as unknown as { UI: typeof import("../src/index.js") }).UI;
+    const root = UI.createRoot(document.body, { isolate: true });
+    const changes: string[] = [];
+    const editor = UI.createRichTextEditor({
+      label: "Notes", html: '<p onclick="bad()"><strong>Safe</strong><img src="invalid" onerror="bad()"><script>bad()</script><a href="javascript:bad()"> text</a></p>',
+      onChange: html => changes.push(html)
+    });
+    root.append(editor);
+    (globalThis as any).richTextTest = { root, editor, changes };
+  });
+  const field = page.getByRole("textbox", { name: "Notes" });
+  await expect(field).toHaveText("Safe text");
+  await expect(field.locator("strong")).toHaveText("Safe");
+  await expect(field.locator("img,script,a,[onclick]")).toHaveCount(0);
+  await field.fill("Changed");
+  const result = await page.evaluate(() => {
+    const { root, editor, changes } = (globalThis as any).richTextTest;
+    const edited = editor.getHTML();
+    editor.setHTML("<p><i>New</i></p>");
+    const replaced = editor.getHTML();
+    editor.setProps({ readOnly: true });
+    const executed = editor.execute("bold");
+    const template = document.createElement("template");
+    template.innerHTML = edited;
+    const state = [template.content.textContent, replaced, changes.length > 0 && changes.at(-1) === edited, executed];
+    root.dispose();
+    return [...state, editor.disposed];
+  });
+  expect(result).toEqual(["Changed", "<p><i>New</i></p>", true, false, true]);
+});
+
+test("rich text applies a supported native formatting command", async ({ page }) => {
+  await page.evaluate(() => {
+    const UI = (globalThis as unknown as { UI: typeof import("../src/index.js") }).UI;
+    const root = UI.createRoot(document.body, { isolate: false });
+    const editor = UI.createRichTextEditor({ html: "Example" });
+    root.append(editor);
+    editor.focus();
+    const field = editor.element.querySelector('[contenteditable="true"]')!;
+    const range = document.createRange();
+    range.selectNodeContents(field);
+    const selection = document.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    (globalThis as any).formatTest = { root, editor };
+  });
+  const result = await page.evaluate(() => {
+    const { root, editor } = (globalThis as any).formatTest;
+    const supported = document.queryCommandSupported("bold");
+    const applied = editor.execute("bold");
+    const html = editor.getHTML();
+    root.dispose();
+    return { supported, applied, html };
+  });
+  if (result.supported) {
+    expect(result.applied).toBe(true);
+    expect(result.html).toMatch(/<(b|strong)>Example<\/(b|strong)>/);
+  }
+});
