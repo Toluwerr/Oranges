@@ -5,6 +5,7 @@ export interface VirtualListProps<T> {
     label: string;
     items: readonly T[];
     itemHeight: number;
+    getItemHeight?: ((item: T, index: number) => number) | null;
     gap: number;
     overscan: number;
     renderItem: (item: T, index: number, document: Document) => ElementHandle;
