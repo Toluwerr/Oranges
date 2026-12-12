@@ -3178,3 +3178,56 @@ test("virtual collections support individual item heights and cached geometry", 
   });
   expect(result).toEqual([[15000, "20px", "40px", { start: 500, end: 504 }, 1000], true, 500, [10000, { start: 500, end: 505 }], ["15px", "30px", "45px"], true, true]);
 });
+
+test("resizable container enforces bounds and supports keyboard and pointer resizing", async ({ page }) => {
+  await page.evaluate(() => {
+    const UI = (globalThis as unknown as { UI: typeof import("../src/index.js") }).UI;
+    const root = UI.createRoot(document.body, { isolate: true });
+    const changes: number[][] = [];
+    const panel = UI.createResizable({ width: 240, height: 160, minWidth: 180, maxWidth: 300, minHeight: 100, maxHeight: 200, step: 20,
+      onChange: size => changes.push([size.width, size.height]) });
+    const nested = UI.createSplitView().setLayout({ width: "100%", height: "100%" });
+    panel.content.append(nested);
+    root.append(panel);
+    (globalThis as any).resizeTest = { root, panel, nested, changes };
+  });
+  const width = page.getByRole("separator", { name: "Resizable content: resize width" });
+  await width.focus();
+  await width.press("ArrowRight");
+  await expect(width).toHaveAttribute("aria-valuenow", "260");
+  const bounds = (await width.boundingBox())!;
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width / 2 + 100, bounds.y + bounds.height / 2);
+  await page.mouse.up();
+  await expect(width).toHaveAttribute("aria-valuenow", "300");
+  const height = page.getByRole("separator", { name: "Resizable content: resize height" });
+  await height.focus();
+  await height.press("Home");
+  await expect(height).toHaveAttribute("aria-valuenow", "100");
+  const result = await page.evaluate(() => {
+    const { root, panel, nested, changes } = (globalThis as any).resizeTest;
+    panel.setProps({ disabled: true });
+    panel.resize({ width: 10, height: 1000 });
+    const state = [panel.props.width, panel.props.height, panel.element.getBoundingClientRect().width, changes, nested.element.isConnected];
+    root.dispose();
+    return [...state, nested.disposed];
+  });
+  expect(result).toEqual([180, 200, 180, [[260, 160], [300, 160], [300, 100]], true, true]);
+});
+test("split view supports a keyboard step and user resizing lock", async ({ page }) => {
+  await page.evaluate(() => {
+    const UI = (globalThis as unknown as { UI: typeof import("../src/index.js") }).UI;
+    const root = UI.createRoot(document.body, { isolate: true });
+    const split = UI.createSplitView({ step: 2 }).setLayout({ width: 400, height: 200 });
+    root.append(split);
+    (globalThis as any).lockedSplit = split;
+  });
+  const divider = page.getByRole("separator", { name: "Resize panes" });
+  await divider.focus();
+  await divider.press("ArrowRight");
+  await expect(divider).toHaveAttribute("aria-valuenow", "52");
+  await page.evaluate(() => (globalThis as any).lockedSplit.setProps({ disabled: true }));
+  await divider.press("ArrowRight");
+  await expect(divider).toHaveAttribute("aria-valuenow", "52");
+});

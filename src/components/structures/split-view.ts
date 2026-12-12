@@ -11,6 +11,8 @@ export interface SplitViewProps {
   minimum: number;
   maximum: number;
   label: string;
+  disabled?: boolean;
+  step?: number;
   onChange: ((position: number) => void) | null;
 }
 
@@ -66,6 +68,8 @@ export function createSplitView(
       minimum: options.minimum ?? 10,
       maximum: options.maximum ?? 90,
       label: options.label ?? "Resize panes",
+      disabled: options.disabled ?? false,
+      step: options.step ?? 5,
       onChange: options.onChange ?? null
     },
     (handle, props) => {
@@ -78,6 +82,7 @@ export function createSplitView(
         throw new RangeError("Split position must be within its percentage bounds");
       }
 
+      if (!Number.isFinite(props.step ?? 5) || (props.step ?? 5) <= 0) throw new RangeError("Invalid split keyboard step");
       const horizontal = props.orientation === "horizontal";
       const tracks = `minmax(0, ${props.position}fr) min(${space.md}, 100%) minmax(0, ${100 - props.position}fr)`;
       handle.update({ styles: {
@@ -90,9 +95,11 @@ export function createSplitView(
           "aria-orientation": horizontal ? "vertical" : "horizontal",
           "aria-valuemin": props.minimum,
           "aria-valuemax": props.maximum,
-          "aria-valuenow": props.position
+          "aria-valuenow": props.position,
+          "aria-disabled": props.disabled ? "true" : null,
+          tabindex: props.disabled ? -1 : 0
         },
-        styles: { cursor: horizontal ? "col-resize" : "row-resize" }
+        styles: { cursor: props.disabled ? "default" : horizontal ? "col-resize" : "row-resize" }
       });
       grip.update({ styles: {
         width: horizontal ? "2px" : "24px",
@@ -105,6 +112,7 @@ export function createSplitView(
 
   function change(value: number): void {
     const { minimum, maximum, position, onChange } = component.props;
+    if (component.props.disabled) return;
     const next = Math.max(minimum, Math.min(maximum, Math.round(value * 10) / 10));
     if (next === position) return;
     component.setProps({ position: next });
@@ -122,6 +130,7 @@ export function createSplitView(
 
   bindPointerDrag(divider, {
     start(event) {
+      if (component.props.disabled) return false;
       dragOrientation = component.props.orientation;
       startPosition = component.props.position;
       startCoordinate = dragOrientation === "horizontal" ? event.clientX : event.clientY;
@@ -130,7 +139,7 @@ export function createSplitView(
       event.preventDefault();
     },
     move(event) {
-      if (dragOrientation !== component.props.orientation) return;
+      if (component.props.disabled || dragOrientation !== component.props.orientation) return;
       const horizontal = dragOrientation === "horizontal";
       const available = horizontal
         ? split.element.clientWidth - divider.element.offsetWidth
@@ -145,13 +154,14 @@ export function createSplitView(
 
   divider.on("keydown", event => {
     if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const { orientation, position, minimum, maximum } = component.props;
+    const { orientation, position, minimum, maximum, step = 5, disabled } = component.props;
+    if (disabled) return;
     const horizontal = orientation === "horizontal";
     const increase = horizontal ? isRtl() ? "ArrowLeft" : "ArrowRight" : "ArrowDown";
     const decrease = horizontal ? isRtl() ? "ArrowRight" : "ArrowLeft" : "ArrowUp";
     let next: number;
-    if (event.key === increase) next = position + 5;
-    else if (event.key === decrease) next = position - 5;
+    if (event.key === increase) next = position + step;
+    else if (event.key === decrease) next = position - step;
     else if (event.key === "Home") next = minimum;
     else if (event.key === "End") next = maximum;
     else return;
